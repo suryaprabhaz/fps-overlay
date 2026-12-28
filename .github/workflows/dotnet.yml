@@ -17,3 +17,20 @@ jobs:
       - run: dotnet restore SuryaHUD.sln
       - run: dotnet build SuryaHUD.sln --configuration Release --no-restore
       - run: dotnet test SuryaHUD.sln --configuration Release --no-build --verbosity normal
+      - name: Package a self-contained x64 preview
+        shell: cmd
+        run: call publish.bat
+      - name: Verify portable executable checksum
+        working-directory: Build/Release
+        shell: pwsh
+        run: |
+          $expected = (Get-Content SuryaHUD.exe.sha256 -Raw).Split(' ')[0]
+          if ((Get-FileHash SuryaHUD.exe -Algorithm SHA256).Hash -ne $expected) { throw "Checksum mismatch" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: suryahud-windows-preview-${{ github.sha }}
+          path: |
+            Build/Release/SuryaHUD.exe
+            Build/Release/SuryaHUD.exe.sha256
+          if-no-files-found: error
+          retention-days: 7

@@ -114,6 +114,19 @@ namespace SuryaHUD
                          _overlayWindow.ToggleVisibility(!isVisible);
                     });
 
+                    long nextProbe = Environment.TickCount64;
+                    Task probe = Task.CompletedTask;
+                    string? lastAccent = null;
+                    var accent = new Vortice.Mathematics.Color4(1f, 1f, 1f, 1f);
+                    async Task SamplePingAsync()
+                    {
+                        try { await pingService.UpdateAsync(); }
+                        catch (Exception error)
+                        {
+                            System.Diagnostics.Debug.WriteLine(error.Message);
+                        }
+                    }
+
                     // Render Event
                     _overlayWindow.OnRender += () =>
                     {
@@ -127,28 +140,21 @@ namespace SuryaHUD
                         
                         // 1. Update Logic
                         fpsMonitor.TickRender();
-                        // Ping updates async, we just read property
-                        Task.Run(() => pingService.UpdateAsync()); // Fire and forget update? 
-                        // Better: PingService runs its own timer loop? 
-                        // The Interface said UpdateAsync. We should call it periodically.
-                        // I'll add a timer check here or let PingService handle its own loop.
-                        // Plan said "Ping every 500ms asynchronously".
-                        // I'll call UpdateAsync here but throttle it?
-                        // Actually PingService implemented UpdateAsync as a single shot.
-                        // I should invoke it if enough time passed.
-                        // Or just fire and forget if not busy.
-                        // Ideally: separate timer. But cheap to just Task.Run logic here with a safeguard.
-                        // I'll stick to a simple fire-and-forget for now, relying on Ping internal state.
-                        
-                        // 2. Animate
-                        // float renderFps = fpsMonitor.GetRenderFps();
-                        // animEngine.Update goes here
-                        
-                        // 3. Draw
-                        // Get Config Colors
-                        var sysColor = System.Drawing.ColorTranslator.FromHtml(configService.Config.AccentColor);
-                        var accent = new Vortice.Mathematics.Color4(sysColor.R / 255f, sysColor.G / 255f, sysColor.B / 255f);
-                        
+                        long now = Environment.TickCount64;
+                        if (now >= nextProbe && probe.IsCompleted)
+                        {
+                            nextProbe = now + 500;
+                            probe = Task.Run(SamplePingAsync);
+                        }
+
+                        var value = configService.Config.AccentColor;
+                        if (value != lastAccent)
+                        {
+                            var color = System.Drawing.ColorTranslator.FromHtml(value);
+                            accent = new Vortice.Mathematics.Color4(color.R / 255f, color.G / 255f, color.B / 255f);
+                            lastAccent = value;
+                        }
+
                         _renderer.Draw(
                             fpsMonitor.GetRenderFps().ToString(), 
                             pingService.GetAveragePing() + "ms", 

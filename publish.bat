@@ -1,37 +1,13 @@
 @echo off
-echo checking for .NET SDK...
-dotnet --list-sdks
-if %errorlevel% neq 0 (
-    echo.
-    echo [ERROR] .NET SDK not found!
-    echo You must install the .NET 8.0 SDK to build this application.
-    echo Download it here: https://dotnet.microsoft.com/en-us/download/dotnet/8.0
-    echo.
-    pause
-    exit /b
-)
-
-echo.
-echo Building SuryaHUD as Single-File EXE...
-echo.
-
-pushd "%~dp0"
-
-echo Closing any running instances of SuryaHUD...
-taskkill /F /IM SuryaHUD.exe >nul 2>&1
-
-cd SuryaHUD
-dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o ../Build/Release
-
-if %errorlevel% neq 0 (
-    echo.
-    echo [ERROR] Build Failed!
-    pause
-    exit /b
-)
-
-echo.
-echo Build Successful!
-echo Executable is located in: Build\Release\SuryaHUD.exe
-echo.
-pause
+setlocal
+pushd "%~dp0" || exit /b 1
+dotnet test SuryaHUD.sln -c Release || goto fail
+dotnet publish SuryaHUD\SuryaHUD.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o Build\Release || goto fail
+powershell -NoProfile -Command "$ErrorActionPreference='Stop'; $f=Get-Item 'Build/Release/SuryaHUD.exe'; if ($f.Length -eq 0) {exit 1}; ((Get-FileHash $f.FullName -Algorithm SHA256).Hash + '  SuryaHUD.exe') | Set-Content -Encoding ascii ($f.FullName + '.sha256')" || goto fail
+echo Built Build\Release\SuryaHUD.exe and SHA256 checksum
+popd
+exit /b 0
+:fail
+echo Publish failed. Check the SDK and close any running copy before rebuilding.
+popd
+exit /b 1

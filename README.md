@@ -1,5 +1,13 @@
 # SuryaHUD — FPS & System Overlay
 
+## What the display measures
+
+FPS reflects the overlay render loop. It does not measure frames presented by a separate game. Ping probes start at least 500 ms apart and wait for the previous task to complete. The displayed average comes from the configured host. Accent colors are converted when the setting changes.
+
+## Windows x64 packaging
+
+Close any running copy and run `publish.bat` on Windows with .NET 8 SDK. It runs the solution tests, publishes a self-contained executable and generates a SHA-256 sidecar in Build/Release. Compare with `Get-FileHash Build/Release/SuryaHUD.exe`. Test the resulting binary on a clean Windows machine before distributing. Record CPU time and working set at the same refresh rate with the same ping target.
+
 A Windows desktop overlay focused on lightweight rendering, passive system monitoring and gaming-friendly presentation.
 
 ## Why it is interesting
